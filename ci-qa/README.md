@@ -3,7 +3,7 @@
 This directory is a review artifact. It is not an active workflow and must not be
 run against a developer PC. No manifest containing guessed asset IDs or hashes is
 provided. Root must supply the reviewed artifact-manifest.json using the included
-schema after the actual v128 candidate draft exists.
+schema after the actual v129 candidate draft exists.
 
 ## Activation boundary
 
@@ -59,12 +59,12 @@ are still exercised by the same real NSIS uninstaller.
 This suite never launches SpoonMate, never passes --force-run and never uses an
 owner account or license. Assisted silent NSIS only launches the application
 when force-run is explicitly requested. Public 127 bytes are downloaded,
-hash-verified and installed for the separate sixth 127-to-128 upgrade case.
+hash-verified and installed for the separate sixth 128-to-129 upgrade case.
 Actual 119 startup-auto-update to 127 is NOT exercised or claimed:
 that needs an independently approved way to guarantee zero provider calls.
 
 A successful summary requires exactly six passed cases, zero failed cases and
-zero skipped cases, plus actual_previous_upgrade_from=2.0.15.127 and
+zero skipped cases, plus actual_previous_upgrade_from=2.0.15.128 and
 actual_previous_upgrade_verified=true backed by the sixth case. The app runtime, physical audio, OAuth, server events and
 real-user data are not proven by this installer-only suite.
 
