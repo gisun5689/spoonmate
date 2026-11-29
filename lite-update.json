@@ -2,10 +2,10 @@
   "schema_version": 1,
   "edition": "lite",
   "channel": "lite",
-  "latest_display_version": "2.0.15.129",
-  "latest_internal_version": "2.0.15129",
-  "release_tag": "v2.0.15.129",
-  "release_page_url": "https://github.com/gisun5689/spoonmate/releases/tag/v2.0.15.129",
+  "latest_display_version": "2.0.15.130",
+  "latest_internal_version": "2.0.15130",
+  "release_tag": "v2.0.15.130",
+  "release_page_url": "https://github.com/gisun5689/spoonmate/releases/tag/v2.0.15.130",
   "published": true,
-  "updated_at": "2026-11-29T01:47:45.894Z"
+  "updated_at": "2026-11-29T06:00:15.957Z"
 }
