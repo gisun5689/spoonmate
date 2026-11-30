@@ -33,15 +33,15 @@
       "authenticode_status": "NotSigned"
     },
     "candidate123": {
-      "release_id": 463111304,
-      "asset_id": 811900472,
-      "tag": "v2.0.15.134",
-      "name": "SpoonMate_Lite_Setup_v2.0.15.134_x64_UNSIGNED.exe",
-      "size": 110088555,
-      "sha256": "d930618dc409666b907b422c875f9ba7697f55a1ee8a2cca35a0a06c25e1ca7d",
-      "exe_sha256": "a256ad9ff68116129044f616419dc8b82a6db9f46f01e9525d8eb6f1e02f68ff",
-      "asar_sha256": "ca39ca6bd84491bbda01731fd3c9e0a7d7c739fe5a098a085bbb3f6d90df58e7",
-      "internal_version": "2.0.15134",
+      "release_id": 463979821,
+      "asset_id": 814567759,
+      "tag": "v2.0.15.135",
+      "name": "SpoonMate_Lite_Setup_v2.0.15.135_x64_UNSIGNED.exe",
+      "size": 110098796,
+      "sha256": "cf0cba6a3a7a7b8d802a6be84b323a6ad0029e41120e44adf9a2102b541aa932",
+      "exe_sha256": "5683261824833810f086c42cda4677650d71e150b125ee92d77cd149f7824463",
+      "asar_sha256": "bdafbf0f2cadc090d83c4fe6e292ce3eb1ad3a69e645ba62468fd0d770820c7d",
+      "internal_version": "2.0.15135",
       "authenticode_status": "NotSigned"
     }
   }
