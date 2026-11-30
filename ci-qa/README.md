@@ -1,21 +1,21 @@
-# Isolated real-NSIS v133 upgrade proof — prepared, not executed
+# Isolated real-NSIS v134 upgrade proof — prepared, not executed
 
 These five QA files are local review material, not an activated workflow. Root
 must separately approve publication and one hosted dispatch after the
-actual v133 candidate draft exists. Never invoke this harness on a developer/user PC.
+actual v134 candidate draft exists. Never invoke this harness on a developer/user PC.
 
 The schema keeps the historical role names for compatibility:
 
 | Role | Exact installer | Release state during QA |
 | --- | --- | --- |
 | `legacy119` | v2.0.15.119 / 2.0.15119 | original retained draft |
-| `public122` | v2.0.15.132 / 2.0.15132 | current public latest |
-| `candidate123` | v2.0.15.133 / 2.0.15133 | newly built draft |
+| `public122` | v2.0.15.133 / 2.0.15133 | current public latest |
+| `candidate123` | v2.0.15.134 / 2.0.15134 | newly built draft |
 
 Every role requires its exact release ID, asset ID, name, size, installer SHA256,
 installed EXE SHA256, ASAR SHA256, internal version and Authenticode result.
-No guessed IDs, automatic latest selection, or v132 success copied as v133 proof.
-The v132 predecessor pins come only from the historical v132 acceptance,
+No guessed IDs, automatic latest selection, or v133 success copied as v134 proof.
+The v133 predecessor pins come only from the historical v133 acceptance,
 actual six-case installer proof and completed publication evidence; Root's
 explicit collection later rechecks those exact pins against GitHub.
 
@@ -38,16 +38,16 @@ is not equivalent isolation and is forbidden.
 
 ## Six mandatory real cases, no skips
 
-1. Install retained119, then upgrade to candidate133; verify exact EXE, ASAR,
+1. Install retained119, then upgrade to candidate134; verify exact EXE, ASAR,
    registry version/path and synthetic profile sentinel.
-2. Uninstall133; verify installation/registry removal and unchanged sentinel.
+2. Uninstall134; verify installation/registry removal and unchanged sentinel.
 3. Reinstall119. Copy its real uninstaller outside the install root, hold its
    ASAR with delete sharing denied, invoke the original update/preserve-data
    arguments, require exit2 and byte-identical old relative-file manifests.
-4. Release that synthetic file lock, retry133; require exit0, exact new bytes
+4. Release that synthetic file lock, retry134; require exit0, exact new bytes
    and unchanged sentinel.
 5. Uninstall the final candidate; preserve synthetic profile data.
-6. Install actual public132, upgrade to actual candidate133, verify both pinned
+6. Install actual public133, upgrade to actual candidate134, verify both pinned
    versions/bytes and sentinel, then uninstall and verify cleanup.
 
 The lock case calls the actual old uninstaller, not an automated click through
@@ -56,7 +56,7 @@ the parent installer error dialog. That dialog/launcher handoff is not claimed.
 ## Honest proof boundary
 
 Exactly six passed, zero failed, zero skipped cases are required. The sixth case
-must yield `actual_previous_upgrade_from=2.0.15.132` and
+must yield `actual_previous_upgrade_from=2.0.15.133` and
 `actual_previous_upgrade_verified=true`. Actual hosted NSIS install/uninstall is
 required; downloading a predecessor is not upgrade proof.
 
