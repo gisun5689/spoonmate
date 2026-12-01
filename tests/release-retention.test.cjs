@@ -208,3 +208,46 @@ test('standalone production adapter never imports app modules or requests user d
   assert(!source.includes("require('../sunmodules")); assert(source.includes('updater.autoDownload = false')); assert(source.includes('updater.autoInstallOnAppQuit = false'));
   assert(source.includes("process.platform === 'win32'")); assert(source.includes('path.dirname(resolved) === temporaryBase')); assert(source.includes("[__filename, '--internal-probe'"));
 });
+
+test('final listing omission is verified by one exact original-ID GET without deleting or republishing anything', async () => {
+  const adapter = new FixtureAdapter(), originalList = adapter.listReleases.bind(adapter);
+  adapter.listReleases = async () => { const rows = await originalList(); return adapter.counts.listReleases === 2 ? rows.filter(row => row.id !== 1105) : rows; };
+  const result = await apply(adapter);
+  assert.equal(result.success, true); assert.deepEqual(adapter.patches, [1107, 1106]);
+  assert.equal(adapter.calls.filter(c => c.name === 'getRelease' && c.argument === 1105).length, 1);
+  const evidence = adapter.evidence.get('final-inventory-readbacks'); assert.equal(evidence.exact_original_id_readback_count, 1); assert.equal(evidence.deletion_inferred_from_listing, false);
+  assert(!JSON.stringify(evidence).includes('v2.0.15.105')); assert(!JSON.stringify(evidence).includes('browser_download_url'));
+});
+test('missing listing cannot hide a genuine deletion, failed exact GET or foreign returned ID', async t => {
+  for (const failure of ['deleted', 'failed-get', 'foreign-id']) await t.test(failure, async () => {
+    const adapter = new FixtureAdapter(), list = adapter.listReleases.bind(adapter), get = adapter.getRelease.bind(adapter);
+    adapter.listReleases = async () => { const rows = await list(); return adapter.counts.listReleases === 2 ? rows.filter(row => row.id !== 1105) : rows; };
+    adapter.getRelease = async id => { if (id !== 1105) return get(id); adapter.event('getRelease', id); if (failure === 'failed-get') throw new Error('HTTP404 PRIVATE_PROVIDER_SENTINEL'); if (failure === 'deleted') return null; return {...clone(adapter.releases.get(id)), id: 999999}; };
+    const result = await apply(adapter); assert.equal(result.success, false); assert.equal(result.failed_phase, 'final_public_verification'); assert.equal(result.rollback_or_republish_attempted, false); assert(!JSON.stringify(result).includes('PRIVATE_PROVIDER_SENTINEL')); assert.equal(adapter.releases.get(1108).draft, false);
+  });
+});
+test('exact read-back still rejects changed asset identity, bytes, metadata or a historical public state', async t => {
+  for (const mutate of [r => r.assets[0].id++, r => r.assets[0].size++, r => r.assets[0].digest = 'sha256:'+'0'.repeat(64), r => r.body += 'changed', r => r.tag_name = 'v2.0.15.104', r => r.draft = false]) await t.test(String(mutate), async () => {
+    const adapter = new FixtureAdapter(), list = adapter.listReleases.bind(adapter), get = adapter.getRelease.bind(adapter);
+    adapter.listReleases = async () => { const rows = await list(); return adapter.counts.listReleases === 2 ? rows.filter(row => row.id !== 1105) : rows; };
+    adapter.getRelease = async id => { const row = await get(id); if (id === 1105) mutate(row); return row; };
+    const result = await apply(adapter); assert.equal(result.success, false); assert(['ASSET_CHANGED','OLD_RELEASE_PUBLIC'].includes(result.error.code)); assert.equal(adapter.releases.get(1108).draft, false);
+  });
+});
+test('identical paginated duplicate rows can reconcile, but conflicting duplicates never choose an arbitrary copy', async t => {
+  for (const conflicting of [false, true]) await t.test(String(conflicting), async () => {
+    const adapter = new FixtureAdapter(), list = adapter.listReleases.bind(adapter);
+    adapter.listReleases = async () => { const rows = await list(); if (adapter.counts.listReleases === 2) { const duplicate = clone(rows.find(r => r.id === 1105)); if (conflicting) duplicate.assets[0].id++; rows.push(duplicate); } return rows; };
+    const result = await apply(adapter); assert.equal(result.success, !conflicting); if (conflicting) assert.equal(result.error.code, 'INVENTORY_AMBIGUOUS'); else assert.equal(adapter.evidence.get('final-inventory-readbacks').identical_duplicate_rows, 1);
+  });
+});
+test('already-private successor verifies current fully and never claims this run converted the previous release', async () => {
+  const adapter = new FixtureAdapter({older: [], drafts: [107, 106]}), result = await apply(adapter, {verifyCurrent: true});
+  assert.equal(result.success, true); assert.equal(result.fresh_live_verification, true); assert.equal(result.no_op, true); assert.equal(result.hidden.length, 0); assert.equal(adapter.patches.length, 0); assert.equal(adapter.counts.probeUpdater, 1); assert.equal(adapter.counts.readPublicAsset, 4);
+});
+test('automatic Pages successors always request full current verification; manual checkbox remains respected', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../.github/workflows/lite-release-retention.yml'), 'utf8');
+  assert(source.includes('RETENTION_EVENT_NAME: ${{ github.event_name }}'));
+  assert(source.includes('"${RETENTION_EVENT_NAME:-}" == "workflow_run" || "${VERIFY_CURRENT:-false}" == "true"'));
+  assert(source.includes('args+=(--verify-current)')); assert(source.includes('node --test tests/release-retention.test.cjs'));
+});

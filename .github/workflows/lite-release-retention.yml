@@ -60,11 +60,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           VERIFY_CURRENT: ${{ inputs.verify_current }}
+          RETENTION_EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           args=(--apply --output "build/release-retention/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --wait-seconds 900)
           if [[ -n "${RELEASE_TAG:-}" ]]; then args+=(--tag "$RELEASE_TAG"); fi
-          if [[ "${VERIFY_CURRENT:-false}" == "true" ]]; then args+=(--verify-current); fi
+          # An earlier run may already have hidden history before a final
+          # listing check failed. Automatic successors must verify the actual
+          # current downloads/updater again, not return a fast no-op PASS.
+          if [[ "${RETENTION_EVENT_NAME:-}" == "workflow_run" || "${VERIFY_CURRENT:-false}" == "true" ]]; then args+=(--verify-current); fi
           node .github/release-tools/retention.cjs "${args[@]}"
       - name: Retain success or partial-failure evidence
         if: ${{ always() }}

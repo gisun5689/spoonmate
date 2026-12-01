@@ -164,14 +164,34 @@ async function verifyPublic(adapter, baseline, waitSeconds) {
   return {assets, updater, fresh_live_verification: true};
 }
 async function verifyFinal(adapter, baseline, targets) {
-  const current = await adapter.listReleases();
+  const listed = await adapter.listReleases(), byId = new Map(); let duplicateRows = 0;
+  guard(Array.isArray(listed), 'INVENTORY_INVALID', 'The authenticated release inventory must be an array.');
+  for (const row of listed) {
+    guard(Number.isSafeInteger(row?.id) && row.id > 0 && typeof row.draft === 'boolean', 'INVENTORY_INVALID', 'Invalid release identity in the final inventory.');
+    if (byId.has(row.id)) {
+      const previous = byId.get(row.id);
+      same({...releaseState(row), draft: row.draft}, {...releaseState(previous), draft: previous.draft}, 'INVENTORY_AMBIGUOUS', 'Conflicting duplicate release rows require an operator review.');
+      duplicateRows++;
+    } else byId.set(row.id, row);
+  }
+  const current = [...byId.values()], readbacks = [];
   same(current.filter(release => !release.draft).map(release => release.id).sort((a, b) => a - b), [baseline.latest.id], 'PUBLIC_RELEASE_COUNT_INVALID', 'Only the verified latest release may remain public.');
   for (const original of baseline.inventory) {
-    const found = current.find(release => release.id === original.id);
-    guard(found, 'RELEASE_MISSING', 'A historical release was removed during cleanup.');
+    let found = byId.get(original.id);
+    if (!found) {
+      // GitHub's offset-paginated listing is not an atomic snapshot after a
+      // publication-state change. Absence there is not proof of deletion.
+      // Re-read ONLY this original immutable numeric ID once; genuine missing,
+      // foreign, changed or still-public releases remain hard failures.
+      guard(Number.isSafeInteger(original.id) && original.id > 0, 'INVENTORY_INVALID', 'A known original numeric release ID is required.');
+      found = await adapter.getRelease(original.id);
+      guard(found?.id === original.id, 'RELEASE_MISSING', 'The exact historical release could not be read back.');
+      readbacks.push({release_id_sha256: sha256(String(original.id)), state_sha256: sha256(JSON.stringify(releaseState(found)))});
+    }
     same(releaseState(found), releaseState(original), 'ASSET_CHANGED', 'Release metadata or asset bytes changed during cleanup.');
     if (original.id !== baseline.latest.id) guard(found.draft === true, 'OLD_RELEASE_PUBLIC', 'An older release is still public.');
   }
+  if ((readbacks.length || duplicateRows) && adapter.writeEvidence) await adapter.writeEvidence('final-inventory-readbacks', {protocol: 'spoonmate-release-final-inventory-readback/1', listing_rows: listed.length, listing_unique_ids: byId.size, identical_duplicate_rows: duplicateRows, exact_original_id_readback_count: readbacks.length, exact_original_id_readbacks: readbacks, deletion_inferred_from_listing: false, extra_release_mutations: 0});
   await preserved(adapter, baseline, true);
   const publicList = await adapter.getPublicReleases();
   guard(publicList.length === 1 && publicList[0].id === baseline.latest.id, 'PUBLIC_RELEASE_COUNT_INVALID', 'Anonymous release listing must contain only the verified target.');
