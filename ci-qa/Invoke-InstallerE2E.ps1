@@ -136,7 +136,8 @@ function UninstallFixture {
 try {
     Require ($env:GITHUB_ACTIONS -ceq 'true' -and $env:CI -ceq 'true' -and $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and $env:SPOONMATE_RUNNER_ENVIRONMENT -ceq 'github-hosted') 'GITHUB_HOSTED_WINDOWS_ONLY'
     Require ($env:GITHUB_REPOSITORY -ceq 'gisun5689/spoonmate' -and $env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and $env:GITHUB_SHA -ceq $ExpectedCommit) 'WORKFLOW_IDENTITY_MISMATCH'
-    Require ($env:USERNAME -ieq 'runneradmin' -and $env:ImageOS -ceq 'win25' -and $env:ImageVersion -and $env:GITHUB_RUN_ID -match '^[0-9]+$') 'HOSTED_IMAGE_IDENTITY_REQUIRED'
+    Write-Host ('SpoonMate hosted image: '+$env:ImageOS+' / '+$env:ImageVersion+' / runneradmin=' + ($env:USERNAME -ieq 'runneradmin'))
+    Require ($env:USERNAME -ieq 'runneradmin' -and (@('win25','win25-vs2026') -ccontains $env:ImageOS) -and $env:ImageVersion -and $env:GITHUB_RUN_ID -match '^[0-9]+$') 'HOSTED_IMAGE_IDENTITY_REQUIRED'
     $manifestFile=(Resolve-Path -LiteralPath $ManifestPath).Path
     Require (Under $manifestFile $env:GITHUB_WORKSPACE) 'MANIFEST_OUTSIDE_CHECKOUT'
     Require ((Hash $manifestFile) -ceq $ExpectedManifestSha256) 'APPROVED_MANIFEST_CHANGED'

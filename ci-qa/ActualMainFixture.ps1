@@ -4,7 +4,7 @@
 $script:firewallRules=[Collections.Generic.List[object]]::new()
 $script:stockMainProcesses=[Collections.Generic.List[object]]::new()
 function AssertActualMainApproval([hashtable]$Manifest) {
-    Require ($env:ImageOS -ceq 'win25' -and $env:SPOONMATE_RUNNER_ENVIRONMENT -ceq 'github-hosted') 'ACTUAL_MAIN_WINDOWS_2025_ONLY'
+    Require ((@('win25','win25-vs2026') -ccontains $env:ImageOS) -and $env:SPOONMATE_RUNNER_ENVIRONMENT -ceq 'github-hosted') 'ACTUAL_MAIN_WINDOWS_2025_ONLY'
     Require ($Manifest.no_application_launch -ceq $false -and $Manifest.no_installer_auto_launch -ceq $true) 'ACTUAL_MAIN_APPROVAL_MISMATCH'
     $a=$Manifest.actual_main_fixture
     Require ($a -is [hashtable] -and $a.enabled -ceq $true -and $a.stock_baseline -ceq 'actual141' -and $a.fresh_hosted_vm_only -ceq $true -and $a.os_outbound_block_required -ceq $true) 'ACTUAL_MAIN_EXPLICIT_ROOT_APPROVAL_REQUIRED'
