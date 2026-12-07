@@ -106,7 +106,17 @@ function AssertActualMainNetworkContainment([object]$Identity) {
     [ordered]@{active_os_program_block=$true;worker_and_utility_exe_scope_verified=$true;observed_external_established_tcp_count=0;node_electron_request_attempts_not_claimed_zero=$true}
 }
 function ReadBoundedUtf8([string]$File,[long]$Maximum=2097152) {
-    if(!(Test-Path -LiteralPath $File)){return ''};Require ((Get-Item -LiteralPath $File).Length -le $Maximum) 'ACTUAL_MAIN_LOG_TOO_LARGE';[IO.File]::ReadAllText($File)
+    if(!(Test-Path -LiteralPath $File)){return ''};Require ((Get-Item -LiteralPath $File).Length -le $Maximum) 'ACTUAL_MAIN_LOG_TOO_LARGE'
+    $sharing=[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $stream=[IO.File]::Open($File,[IO.FileMode]::Open,[IO.FileAccess]::Read,$sharing)
+    try {
+        $buffer=[byte[]]::new([int]($Maximum+1));$count=0
+        while($count -lt $buffer.Length){$read=$stream.Read($buffer,$count,$buffer.Length-$count);if($read -eq 0){break};$count+=$read}
+        Require ($count -le $Maximum) 'ACTUAL_MAIN_LOG_TOO_LARGE'
+        $text=[Text.Encoding]::UTF8.GetString($buffer,0,$count)
+        if($text.Length -gt 0 -and $text[0] -eq [char]0xFEFF){return $text.Substring(1)}
+        return $text
+    } finally {$stream.Dispose()}
 }
 function GetOwnedCdpPage([object]$Identity,[int]$Port) {
     AssertActualOwnedProcess $Identity
