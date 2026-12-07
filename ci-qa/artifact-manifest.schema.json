@@ -132,11 +132,11 @@
               "minimum": 1
             },
             "tag": {
-              "const": "v2.0.15.140"
+              "const": "v2.0.15.141"
             },
             "name": {
               "type": "string",
-              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.140_x64(?:_UNSIGNED)?\\.exe$"
+              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.141_x64(?:_UNSIGNED)?\\.exe$"
             },
             "size": {
               "type": "integer",
@@ -152,7 +152,7 @@
               "pattern": "^[a-f0-9]{64}$"
             },
             "internal_version": {
-              "const": "2.0.15140"
+              "const": "2.0.15141"
             },
             "authenticode_status": {
               "enum": [
@@ -191,11 +191,11 @@
               "minimum": 1
             },
             "tag": {
-              "const": "v2.0.15.141"
+              "const": "v2.0.15.142"
             },
             "name": {
               "type": "string",
-              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.141_x64(?:_UNSIGNED)?\\.exe$"
+              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.142_x64(?:_UNSIGNED)?\\.exe$"
             },
             "size": {
               "type": "integer",
@@ -211,7 +211,7 @@
               "pattern": "^[a-f0-9]{64}$"
             },
             "internal_version": {
-              "const": "2.0.15141"
+              "const": "2.0.15142"
             },
             "authenticode_status": {
               "enum": [
