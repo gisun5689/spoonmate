@@ -118,13 +118,14 @@ function ReadBoundedUtf8([string]$File,[long]$Maximum=2097152) {
         return $text
     } finally {$stream.Dispose()}
 }
-function GetOwnedCdpPage([object]$Identity,[int]$Port) {
+function GetOwnedCdpPage([object]$Identity,[int]$Port,[System.Collections.IDictionary]$Diagnostic=$null) {
     AssertActualOwnedProcess $Identity
     $listeners=@(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction Stop)
+    if($null -ne $Diagnostic){$Diagnostic.listener_verified=($listeners.Count -ge 1 -and @($listeners|Where-Object {$_.OwningProcess -ne $Identity.pid -or $_.LocalAddress -notin @('127.0.0.1','::1')}).Count -eq 0)}
     Require ($listeners.Count -ge 1 -and @($listeners|Where-Object {$_.OwningProcess -ne $Identity.pid -or $_.LocalAddress -notin @('127.0.0.1','::1')}).Count -eq 0) 'CDP_LISTENER_NOT_OWNED_MAIN'
     $uri='http://127.0.0.1:'+ $Port +'/json/list'
     $client=[Net.Http.HttpClient]::new();$client.Timeout=[TimeSpan]::FromSeconds(3)
-    try{$rows=($client.GetStringAsync($uri).GetAwaiter().GetResult()|ConvertFrom-Json);$page=@($rows|Where-Object url -CEQ 'spoonmate-app://bundle/index.html');Require ($page.Count -eq 1) 'ACTUAL_MAIN_CDP_PAGE_NOT_UNIQUE'
+    try{$rows=($client.GetStringAsync($uri).GetAwaiter().GetResult()|ConvertFrom-Json);$page=@($rows|Where-Object url -CEQ 'spoonmate-app://bundle/index.html');if($null -ne $Diagnostic){$Diagnostic.expected_page_seen=($page.Count -eq 1);$Diagnostic.page_count=[Math]::Min(10000,@($rows).Count)};Require ($page.Count -eq 1) 'ACTUAL_MAIN_CDP_PAGE_NOT_UNIQUE'
         $u=[Uri]$page[0].webSocketDebuggerUrl;Require ($u.Scheme -ceq 'ws' -and $u.Host -ceq '127.0.0.1' -and $u.Port -eq $Port -and !$u.UserInfo -and !$u.Query) 'CDP_ENDPOINT_SCOPE_INVALID';$u
     }finally{$client.Dispose()}
 }
@@ -147,13 +148,29 @@ function GetFreeOwnedPort {
 function StartStock141([hashtable]$StockPin,[string]$Name) {
     $exe=Join-Path $script:install 'SpoonMate LITE.exe';Installed $StockPin;ConfirmActualMainFirewallRule $exe
     $log=Join-Path $script:root ('stock141-'+$Name+'.log');$port=GetFreeOwnedPort
-    $identity=StartActualOwnedProcess $exe ('--user-data-dir="'+$script:actualDataRoot+'" --remote-debugging-port='+$port+' --enable-logging=file --log-file="'+$log+'"')
+    $identity=StartActualOwnedProcess $exe ('--disable-gpu --user-data-dir="'+$script:actualDataRoot+'" --remote-debugging-port='+$port+' --enable-logging=file --log-file="'+$log+'"')
     $identity['cdp_port']=$port
     $script:actualMainState.attempted=$true;$deadline=[DateTime]::UtcNow.AddSeconds(210);$endpoint=$null;$trace=$null;$rendererReady=$false
+    $startupDiagnostic=[ordered]@{loop_attempts=0;cdp_attempts=0;log_byte_count=0;log_byte_count_known=$false;log_byte_count_cap=2097153;seen_main_module_ready=$false;seen_create_services_started=$false;seen_create_services_completed=$false;seen_main_window_created=$false;max_main_module_ready_in_one_read=0;max_create_services_started_in_one_read=0;max_create_services_completed_in_one_read=0;max_main_window_created_in_one_read=0;last_cdp_code='NOT_ATTEMPTED';last_cdp_type='NONE';listener_verified=$false;expected_page_seen=$false;page_count=0;probe_expected_page=$false;probe_api_type='not-observed';probe_close_type='not-observed';probe_ready_state='not-observed'}
     while([DateTime]::UtcNow -lt $deadline){AssertActualOwnedProcess $identity;$text=ReadBoundedUtf8 $log;$trace=@($text -split '\r?\n'|ForEach-Object{try{$_|ConvertFrom-Json -AsHashtable}catch{}}|Where-Object {$_ -is [hashtable] -and $_.ContainsKey('source') -and $_.source -ceq 'spoonmate-main'})
-        if(@($trace|Where-Object code -CEQ 'MAIN_WINDOW_CREATED').Count -gt 0){try{$endpoint=GetOwnedCdpPage $identity $port;$probe=InvokeOwnedCdp $identity $endpoint 'probe';if($probe.url -ceq 'spoonmate-app://bundle/index.html' -and $probe.api -ceq 'object' -and $probe.close -ceq 'function' -and $probe.ready -ceq 'complete'){$rendererReady=$true;break}}catch{}}
+        $startupDiagnostic.loop_attempts++
+        try{if(Test-Path -LiteralPath $log){$startupDiagnostic.log_byte_count=[Math]::Min(2097153,([IO.FileInfo]::new($log)).Length);$startupDiagnostic.log_byte_count_known=$true}}catch{}
+        foreach($marker in @(@('MAIN_MODULE_READY','main_module_ready'),@('CREATE_SERVICES_STARTED','create_services_started'),@('CREATE_SERVICES_COMPLETED','create_services_completed'),@('MAIN_WINDOW_CREATED','main_window_created'))){$count=@($trace|Where-Object code -CEQ $marker[0]).Count;if($count -gt 0){$startupDiagnostic['seen_'+$marker[1]]=$true};$key='max_'+$marker[1]+'_in_one_read';$startupDiagnostic[$key]=[Math]::Max([int]$startupDiagnostic[$key],$count)}
+        if(@($trace|Where-Object code -CEQ 'MAIN_WINDOW_CREATED').Count -gt 0){try{
+            $startupDiagnostic.cdp_attempts++;$startupDiagnostic.listener_verified=$false;$startupDiagnostic.expected_page_seen=$false
+            $endpoint=GetOwnedCdpPage $identity $port $startupDiagnostic;$probe=InvokeOwnedCdp $identity $endpoint 'probe'
+            if($probe -is [System.Collections.IDictionary]){if($probe.Contains('url')){$startupDiagnostic.probe_expected_page=($probe.url -ceq 'spoonmate-app://bundle/index.html')};foreach($field in @('api','close')){if($probe.Contains($field)){$value=[string]$probe[$field];$startupDiagnostic['probe_'+$field+'_type']=if($value -cin @('undefined','object','boolean','number','bigint','string','symbol','function')){$value}else{'other'}}};if($probe.Contains('ready')){$value=[string]$probe.ready;$startupDiagnostic.probe_ready_state=if($value -cin @('loading','interactive','complete')){$value}else{'other'}}}
+            $startupDiagnostic.last_cdp_code='PROBE_RESPONSE';$startupDiagnostic.last_cdp_type='NONE'
+            if($probe.url -ceq 'spoonmate-app://bundle/index.html' -and $probe.api -ceq 'object' -and $probe.close -ceq 'function' -and $probe.ready -ceq 'complete'){$rendererReady=$true;break}
+        }catch{
+            $code=[string]$_.Exception.Message;if($code -cnotin @('CDP_LISTENER_NOT_OWNED_MAIN','ACTUAL_MAIN_CDP_PAGE_NOT_UNIQUE','CDP_ENDPOINT_SCOPE_INVALID','CDP_COMMAND_SCOPE_INVALID','CDP_RESPONSE_NOT_TEXT','CDP_RESPONSE_TOO_LARGE','CDP_EVALUATION_FAILED','ACTUAL_OWNED_MAIN_EXITED','ACTUAL_PROCESS_IDENTITY_CHANGED','ACTUAL_RUNNING_EXE_CHANGED')){$code='CDP_PROBE_EXCEPTION'}
+            $kind=[string]$_.Exception.GetType().FullName;if($kind -cnotin @('System.Management.Automation.MethodInvocationException','System.Management.Automation.PropertyNotFoundException','System.Management.Automation.ParameterBindingException','System.Management.Automation.RuntimeException','System.Net.Http.HttpRequestException','System.Net.WebSockets.WebSocketException','System.Threading.Tasks.TaskCanceledException','System.OperationCanceledException','System.TimeoutException','System.InvalidOperationException')){$kind='UNCLASSIFIED'}
+            if($startupDiagnostic.last_cdp_code -cne $code -or $startupDiagnostic.last_cdp_type -cne $kind){try{Write-Host ('SpoonMate CI CDP wait: '+([ordered]@{attempt=$startupDiagnostic.cdp_attempts;code=$code;type=$kind}|ConvertTo-Json -Compress))}catch{}}
+            $startupDiagnostic.last_cdp_code=$code;$startupDiagnostic.last_cdp_type=$kind
+        }}
         Start-Sleep -Milliseconds 200
     }
+    if(!($rendererReady -and $endpoint -and @($trace|Where-Object code -CEQ 'CREATE_SERVICES_COMPLETED').Count -ge 1 -and @($trace|Where-Object code -CEQ 'MAIN_WINDOW_CREATED').Count -ge 1)){try{Write-Host ('SpoonMate CI startup detail: '+($startupDiagnostic|ConvertTo-Json -Compress))}catch{}}
     Require ($rendererReady -and $endpoint -and @($trace|Where-Object code -CEQ 'CREATE_SERVICES_COMPLETED').Count -ge 1 -and @($trace|Where-Object code -CEQ 'MAIN_WINDOW_CREATED').Count -ge 1) 'ACTUAL_STOCK_MAIN_STARTUP_NOT_PROVED'
     $ready=@($trace|Where-Object code -CEQ 'MAIN_MODULE_READY');Require ($ready.Count -eq 1 -and $ready[0].context.packaged -ceq $true -and [IO.Path]::GetFullPath([string]$ready[0].context.user_data) -ieq [IO.Path]::GetFullPath($script:actualDataRoot)) 'ACTUAL_STOCK_MAIN_PROFILE_OR_PACKAGING_MISMATCH'
     $mainState=GetActualWindowState $identity;Require ($mainState.os_visible_window_count -gt 0) 'ACTUAL_MAIN_NEVER_VISIBLE'
