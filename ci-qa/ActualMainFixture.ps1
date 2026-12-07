@@ -140,7 +140,7 @@ function StartStock141([hashtable]$StockPin,[string]$Name) {
     $identity=StartActualOwnedProcess $exe ('--user-data-dir="'+$script:actualDataRoot+'" --remote-debugging-port='+$port+' --enable-logging=file --log-file="'+$log+'"')
     $identity['cdp_port']=$port
     $script:actualMainState.attempted=$true;$deadline=[DateTime]::UtcNow.AddSeconds(210);$endpoint=$null;$trace=$null;$rendererReady=$false
-    while([DateTime]::UtcNow -lt $deadline){AssertActualOwnedProcess $identity;$text=ReadBoundedUtf8 $log;$trace=@($text -split '\r?\n'|ForEach-Object{try{$_|ConvertFrom-Json -AsHashtable}catch{}}|Where-Object {$_ -is [hashtable] -and $_.source -ceq 'spoonmate-main'})
+    while([DateTime]::UtcNow -lt $deadline){AssertActualOwnedProcess $identity;$text=ReadBoundedUtf8 $log;$trace=@($text -split '\r?\n'|ForEach-Object{try{$_|ConvertFrom-Json -AsHashtable}catch{}}|Where-Object {$_ -is [hashtable] -and $_.ContainsKey('source') -and $_.source -ceq 'spoonmate-main'})
         if(@($trace|Where-Object code -CEQ 'MAIN_WINDOW_CREATED').Count -gt 0){try{$endpoint=GetOwnedCdpPage $identity $port;$probe=InvokeOwnedCdp $identity $endpoint 'probe';if($probe.url -ceq 'spoonmate-app://bundle/index.html' -and $probe.api -ceq 'object' -and $probe.close -ceq 'function' -and $probe.ready -ceq 'complete'){$rendererReady=$true;break}}catch{}}
         Start-Sleep -Milliseconds 200
     }

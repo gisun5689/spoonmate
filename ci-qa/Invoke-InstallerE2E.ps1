@@ -206,7 +206,19 @@ try {
     Require ($script:actualMainChecks.Count -eq 7) 'ACTUAL_MAIN_REQUIRED_CASE_COUNT_MISMATCH'
     $script:failure='';$script:code=0
 } catch {
-    $message=$_.Exception.Message
+    $failureRecord=$_
+    try {
+        $diagnosticType=[string]$failureRecord.Exception.GetType().FullName
+        if($diagnosticType -notmatch '^[A-Za-z0-9_.]{1,160}$'){$diagnosticType='Exception'}
+        $diagnosticId=([string]$failureRecord.FullyQualifiedErrorId -split ',')[0]
+        if($diagnosticId -cnotin @('PropertyNotFoundStrict','ParameterArgumentValidationError','ParameterArgumentTransformationError','ParameterBindingFailed','NamedParameterNotFound','PositionalParameterNotFound','MethodArgumentConversionInvalidCastArgument','MethodInvocationException','MethodException','RuntimeException','PathNotFound','ItemNotFound','UnauthorizedAccess','System.IO.IOException')){$diagnosticId='UNCLASSIFIED'}
+        $diagnosticScript=[IO.Path]::GetFileName([string]$failureRecord.InvocationInfo.ScriptName)
+        if($diagnosticScript -cnotin @('Invoke-InstallerE2E.ps1','ActualMainFixture.ps1')){$diagnosticScript='other-script'}
+        $diagnosticLine=[int]$failureRecord.InvocationInfo.ScriptLineNumber
+        if($diagnosticLine -lt 0 -or $diagnosticLine -gt 1000000){$diagnosticLine=0}
+        Write-Host ('SpoonMate CI failure detail: '+([ordered]@{type=$diagnosticType;error_id=$diagnosticId;script=$diagnosticScript;line=$diagnosticLine}|ConvertTo-Json -Compress))
+    } catch {}
+    $message=$failureRecord.Exception.Message
     $script:failure=if ($message -match '^[A-Z][A-Z0-9_]+$') {$message} else {'E2E_RUNTIME_FAILED'}
 } finally {
     StopOwned
