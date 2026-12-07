@@ -1,4 +1,4 @@
-# v143 real stock-Main installer handoff QA — proposal only
+# v144 real stock-Main installer handoff QA — proposal only
 
 Do not invoke this harness locally. It is restricted to one Root-approved
 GitHub-hosted `windows-2025` fresh VM, exact repository/manual event/commit and
@@ -6,8 +6,8 @@ exact approved manifest SHA. Current source and parser tests are preparation
 evidence only: no stock Main, installer, native guard or firewall has run.
 
 The original six v142-harness install/uninstall/locked-file assertions remain
-byte-exact after version-only inversion. Roles are retained119, public142 and
-candidate143. A fourth exact `actual141` artifact role is the archived original
+byte-exact after version-only inversion. Roles are retained119, public143 and
+candidate144. A fourth exact `actual141` artifact role is the archived original
 v141 installer. Installed EXE and ASAR hashes are checked before real Main starts;
 the stock bytes, protected fuses and original Main are never patched or replaced.
 
@@ -20,8 +20,8 @@ Root must extend schema, manifest and verifier for:
   fresh_hosted_vm_only: true, os_outbound_block_required: true, guard_sha256 }`.
 - Fourth bounded sanitized uploaded proof: `actual-main-summary.json`.
 
-The current143 candidate must install `resources/installer/SpoonMateUpdateGuard.exe`
-matching `guard_sha256`. The harness saves an exact copy before uninstalling143,
+The current144 candidate must install `resources/installer/SpoonMateUpdateGuard.exe`
+matching `guard_sha256`. The harness saves an exact copy before uninstalling144,
 then uses that real guard against the original141 installation.
 
 Seven additional mandatory cases are separate from the original six:
