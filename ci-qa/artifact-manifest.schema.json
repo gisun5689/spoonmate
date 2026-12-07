@@ -12,7 +12,9 @@
     "reviewed_by_root",
     "fresh_ci_install_approved",
     "no_application_launch",
-    "artifacts"
+    "artifacts",
+    "no_installer_auto_launch",
+    "actual_main_fixture"
   ],
   "properties": {
     "schema_version": {
@@ -37,7 +39,7 @@
       "const": true
     },
     "no_application_launch": {
-      "const": true
+      "const": false
     },
     "artifacts": {
       "type": "object",
@@ -45,7 +47,8 @@
       "required": [
         "legacy119",
         "public122",
-        "candidate123"
+        "candidate123",
+        "actual141"
       ],
       "properties": {
         "legacy119": {
@@ -132,11 +135,11 @@
               "minimum": 1
             },
             "tag": {
-              "const": "v2.0.15.141"
+              "const": "v2.0.15.142"
             },
             "name": {
               "type": "string",
-              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.141_x64(?:_UNSIGNED)?\\.exe$"
+              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.142_x64(?:_UNSIGNED)?\\.exe$"
             },
             "size": {
               "type": "integer",
@@ -152,7 +155,7 @@
               "pattern": "^[a-f0-9]{64}$"
             },
             "internal_version": {
-              "const": "2.0.15141"
+              "const": "2.0.15142"
             },
             "authenticode_status": {
               "enum": [
@@ -191,11 +194,11 @@
               "minimum": 1
             },
             "tag": {
-              "const": "v2.0.15.142"
+              "const": "v2.0.15.143"
             },
             "name": {
               "type": "string",
-              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.142_x64(?:_UNSIGNED)?\\.exe$"
+              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.143_x64(?:_UNSIGNED)?\\.exe$"
             },
             "size": {
               "type": "integer",
@@ -211,7 +214,7 @@
               "pattern": "^[a-f0-9]{64}$"
             },
             "internal_version": {
-              "const": "2.0.15142"
+              "const": "2.0.15143"
             },
             "authenticode_status": {
               "enum": [
@@ -224,6 +227,96 @@
               "pattern": "^[a-f0-9]{64}$"
             }
           }
+        },
+        "actual141": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "release_id",
+            "asset_id",
+            "tag",
+            "name",
+            "size",
+            "sha256",
+            "exe_sha256",
+            "asar_sha256",
+            "internal_version",
+            "authenticode_status"
+          ],
+          "properties": {
+            "release_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "asset_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tag": {
+              "const": "v2.0.15.141"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.141_x64(?:_UNSIGNED)?\\.exe$"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1048576,
+              "maximum": 1073741824
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "asar_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "internal_version": {
+              "const": "2.0.15141"
+            },
+            "authenticode_status": {
+              "enum": [
+                "NotSigned",
+                "Valid"
+              ]
+            },
+            "exe_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        }
+      }
+    },
+    "no_installer_auto_launch": {
+      "const": true
+    },
+    "actual_main_fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "stock_baseline",
+        "fresh_hosted_vm_only",
+        "os_outbound_block_required",
+        "guard_sha256"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "stock_baseline": {
+          "const": "actual141"
+        },
+        "fresh_hosted_vm_only": {
+          "const": true
+        },
+        "os_outbound_block_required": {
+          "const": true
+        },
+        "guard_sha256": {
+          "const": "f7df1dba4eb0d31782f12ab3c1ac509087072d438943e5fd4715d129f1b7aeab"
         }
       }
     }

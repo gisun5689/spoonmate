@@ -11,6 +11,12 @@ $script:root = $null
 $script:owned = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
 $script:checks = [System.Collections.Generic.List[object]]::new()
 $script:assetProof = [System.Collections.Generic.List[object]]::new()
+$script:actualMainChecks = [System.Collections.Generic.List[object]]::new()
+$script:actualMainState = [ordered]@{ attempted=$false; actual_main_executed=$false; network_block_verified=$false; windowless_means='zero visible OS windows, not zero BrowserWindow objects'; no_quit_request_case=$true }
+$script:actualMainPin = $null
+$script:guardPin = ''
+$script:guardExe = $null
+. (Join-Path $PSScriptRoot 'ActualMainFixture.ps1')
 $script:started = [DateTime]::UtcNow
 $script:sentinel = $null
 $script:sentinelHash = $null
@@ -103,6 +109,7 @@ function Installed([hashtable]$Pin) {
     Require ((RegRead $UninstallKey 'DisplayVersion') -ceq $Pin.internal_version) 'REGISTRY_VERSION_MISMATCH'
     Require ([IO.Path]::GetFullPath([string](RegRead $InstallKey 'InstallLocation')).TrimEnd('\') -ieq [IO.Path]::GetFullPath($script:install).TrimEnd('\')) 'REGISTRY_INSTALL_ROOT_MISMATCH'
     Require ((Hash $script:sentinel) -ceq $script:sentinelHash) 'USER_DATA_SENTINEL_CHANGED'
+    if ($Pin.tag -ceq 'v2.0.15.143') { SavePinnedInstalledGuard }
 }
 function FileManifest {
     Require (@(Get-ChildItem -LiteralPath $script:install -Recurse -Force | Where-Object { ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 }).Count -eq 0) 'PAYLOAD_REPARSE_POINT'
@@ -129,13 +136,15 @@ function UninstallFixture {
 try {
     Require ($env:GITHUB_ACTIONS -ceq 'true' -and $env:CI -ceq 'true' -and $env:RUNNER_OS -ceq 'Windows' -and $env:RUNNER_ARCH -ceq 'X64' -and $env:SPOONMATE_RUNNER_ENVIRONMENT -ceq 'github-hosted') 'GITHUB_HOSTED_WINDOWS_ONLY'
     Require ($env:GITHUB_REPOSITORY -ceq 'gisun5689/spoonmate' -and $env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and $env:GITHUB_SHA -ceq $ExpectedCommit) 'WORKFLOW_IDENTITY_MISMATCH'
-    Require ($env:USERNAME -ieq 'runneradmin' -and $env:ImageOS -match '^win' -and $env:ImageVersion -and $env:GITHUB_RUN_ID -match '^[0-9]+$') 'HOSTED_IMAGE_IDENTITY_REQUIRED'
+    Require ($env:USERNAME -ieq 'runneradmin' -and $env:ImageOS -ceq 'win25' -and $env:ImageVersion -and $env:GITHUB_RUN_ID -match '^[0-9]+$') 'HOSTED_IMAGE_IDENTITY_REQUIRED'
     $manifestFile=(Resolve-Path -LiteralPath $ManifestPath).Path
     Require (Under $manifestFile $env:GITHUB_WORKSPACE) 'MANIFEST_OUTSIDE_CHECKOUT'
     Require ((Hash $manifestFile) -ceq $ExpectedManifestSha256) 'APPROVED_MANIFEST_CHANGED'
     Require (Test-Json -Json (Get-Content -LiteralPath $manifestFile -Raw) -SchemaFile (Join-Path $PSScriptRoot 'artifact-manifest.schema.json')) 'MANIFEST_SCHEMA_INVALID'
     $m=Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json -AsHashtable
-    Require ($m.reviewed_by_root -and $m.fresh_ci_install_approved -and $m.no_application_launch) 'ROOT_REVIEW_REQUIRED'
+    Require ($m.reviewed_by_root -and $m.fresh_ci_install_approved -and $m.no_application_launch -ceq $false -and $m.no_installer_auto_launch -ceq $true) 'ROOT_REVIEW_REQUIRED'
+    AssertActualMainApproval $m
+    $script:actualMainPin=$m.artifacts.actual141;$script:guardPin=$m.actual_main_fixture.guard_sha256
     RegAbsent
     foreach ($path in @((Join-Path $env:APPDATA 'spoonmate-sun-assistant'),(Join-Path $env:APPDATA 'SpoonMate LITE'),(Join-Path $env:APPDATA 'SpoonMate_Lite'),(Join-Path $env:LOCALAPPDATA 'Programs\SpoonMate LITE'),(Join-Path $env:USERPROFILE 'Desktop\SpoonMate LITE.lnk'),(Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\SpoonMate LITE.lnk'))) { Require (!(Test-Path -LiteralPath $path)) 'PREEXISTING_SPOONMATE_DATA_OR_SHORTCUT' }
     Require (@(Get-CimInstance Win32_Process | Where-Object Name -IEQ 'SpoonMate LITE.exe').Count -eq 0) 'PREEXISTING_SPOONMATE_PROCESS'
@@ -157,17 +166,18 @@ try {
     $assetHandler=[Net.Http.HttpClientHandler]::new();$assetHandler.AllowAutoRedirect=$false
     $script:assetClient=[Net.Http.HttpClient]::new($assetHandler);$script:assetClient.Timeout=[TimeSpan]::FromMinutes(10)
     $latest=GetApi '/repos/gisun5689/spoonmate/releases/latest'
-    Require ($latest.id -eq $m.artifacts.public122.release_id -and $latest.tag_name -ceq 'v2.0.15.141') 'PUBLISHED_BASELINE_CHANGED'
+    Require ($latest.id -eq $m.artifacts.public122.release_id -and $latest.tag_name -ceq 'v2.0.15.142') 'PUBLISHED_BASELINE_CHANGED'
     $v119=DownloadPinned $m.artifacts.legacy119 $true
     $v121=DownloadPinned $m.artifacts.public122 $false
     $v122=DownloadPinned $m.artifacts.candidate123 $true
+    $actual141=DownloadPinned $m.artifacts.actual141 $true
     $dataRoot=Join-Path $env:APPDATA 'spoonmate-sun-assistant';New-Item -ItemType Directory -Path $dataRoot -ErrorAction Stop | Out-Null
     $script:sentinel=Join-Path $dataRoot ('e2e-sentinel-'+$env:GITHUB_RUN_ID+'.txt');[IO.File]::WriteAllText($script:sentinel,'synthetic-user-data-'+$env:GITHUB_RUN_ID)
     $script:sentinelHash=Hash $script:sentinel
     $script:phase='clean-upgrade'
     RunFixture $v119 ('/S /currentuser /D='+$script:install) 0 | Out-Null;Installed $m.artifacts.legacy119
     RunFixture $v122 ('/S /currentuser /D='+$script:install) 0 | Out-Null;Installed $m.artifacts.candidate123
-    Record 'actual-119-to-142-clean-upgrade' @{exit_code=0;version=$m.artifacts.candidate123.internal_version;data_unchanged=$true}
+    Record 'actual-119-to-143-clean-upgrade' @{exit_code=0;version=$m.artifacts.candidate123.internal_version;data_unchanged=$true}
     UninstallFixture;Record 'clean-uninstall-preserves-synthetic-data' @{exit_code=0}
     $script:phase='locked-old-uninstaller'
     RunFixture $v119 ('/S /currentuser /D='+$script:install) 0 | Out-Null;Installed $m.artifacts.legacy119
@@ -182,27 +192,32 @@ try {
     Record 'actual-old-uninstaller-exit2-preserves-exact-manifest' @{exit_code=2;rollback_exact=$true;lock='exclusive-delete-sharing-denied'}
     $script:phase='retry-upgrade'
     RunFixture $v122 ('/S /currentuser /D='+$script:install) 0 | Out-Null;Installed $m.artifacts.candidate123
-    Record 'actual-142-retry-after-lock-release' @{exit_code=0;data_unchanged=$true}
+    Record 'actual-143-retry-after-lock-release' @{exit_code=0;data_unchanged=$true}
     UninstallFixture;Record 'final-uninstall-removes-only-fixture-installation' @{exit_code=0;registry_removed=$true;data_unchanged=$true}
     $script:phase='previous-public-upgrade'
     RunFixture $v121 ('/S /currentuser /D='+$script:install) 0 | Out-Null;Installed $m.artifacts.public122
     RunFixture $v122 ('/S /currentuser /D='+$script:install) 0 | Out-Null;Installed $m.artifacts.candidate123
     UninstallFixture
-    Record 'actual-141-to-142-clean-upgrade' @{exit_code=0;from_version=$m.artifacts.public122.internal_version;to_version=$m.artifacts.candidate123.internal_version;data_unchanged=$true;registry_removed=$true}
+    Record 'actual-142-to-143-clean-upgrade' @{exit_code=0;from_version=$m.artifacts.public122.internal_version;to_version=$m.artifacts.candidate123.internal_version;data_unchanged=$true;registry_removed=$true}
     Require ($script:checks.Count -eq 6) 'REQUIRED_CASE_COUNT_MISMATCH'
+    $script:phase='actual-stock141-main'
+    InvokeActualMainScenarios -StockInstaller $actual141 -StockPin $m.artifacts.actual141 -CandidateInstaller $v122 -CandidatePin $m.artifacts.candidate123
+    Require ($script:actualMainChecks.Count -eq 7) 'ACTUAL_MAIN_REQUIRED_CASE_COUNT_MISMATCH'
     $script:failure='';$script:code=0
 } catch {
     $message=$_.Exception.Message
     $script:failure=if ($message -match '^[A-Z][A-Z0-9_]+$') {$message} else {'E2E_RUNTIME_FAILED'}
 } finally {
     StopOwned
+    RemoveActualMainFirewallRules
     if ($script:root -and @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and (Under $_.ExecutablePath $script:root) -and $_.CreationDate.ToUniversalTime() -ge $script:started }).Count -gt 0) { $script:code=1;$script:failure='FIXTURE_PROCESSES_REMAIN' }
     if (Get-Variable api -Scope Script -ErrorAction SilentlyContinue) { $script:api.Dispose() }
     if (Get-Variable assetClient -Scope Script -ErrorAction SilentlyContinue) { $script:assetClient.Dispose() }
     if ($script:root -and (Test-Path -LiteralPath (Join-Path $script:root 'proofs'))) {
-        $previousVerified=(@($script:checks | Where-Object name -CEQ 'actual-141-to-142-clean-upgrade').Count -eq 1)
-        $proof=[ordered]@{success=($script:code -eq 0);phase=$script:phase;failure_code=$script:failure;required_cases=6;passed=$script:checks.Count;failed=if($script:code -eq 0){0}else{1};skipped=0;checks=$script:checks;assets=$script:assetProof;actual_nsis_installation=($script:installationAttempts -gt 0);actual_previous_upgrade_from='2.0.15.141';actual_previous_upgrade_verified=$previousVerified;install_path_shape='OneDrive\바탕 화면\SpoonMate LITE v2.0.15.32';real_onedrive_sync_exercised=$false;application_launch_exercised=$false;actual_main_executed=$false;startup_auto_119_to_public122_exercised=$false;public122_download_verified_only=$false;real_user_account_used=$false;local_pc_access=$false;fixture_run_id=$env:GITHUB_RUN_ID;commit=$ExpectedCommit}
+        $previousVerified=(@($script:checks | Where-Object name -CEQ 'actual-142-to-143-clean-upgrade').Count -eq 1)
+        $proof=[ordered]@{success=($script:code -eq 0);phase=$script:phase;failure_code=$script:failure;required_cases=6;passed=$script:checks.Count;failed=if($script:code -eq 0){0}else{1};skipped=0;checks=$script:checks;assets=$script:assetProof;actual_nsis_installation=($script:installationAttempts -gt 0);actual_previous_upgrade_from='2.0.15.142';actual_previous_upgrade_verified=$previousVerified;install_path_shape='OneDrive\바탕 화면\SpoonMate LITE v2.0.15.32';real_onedrive_sync_exercised=$false;application_launch_exercised=$script:actualMainState.actual_main_executed;actual_main_executed=$script:actualMainState.actual_main_executed;startup_auto_119_to_public122_exercised=$false;public122_download_verified_only=$false;real_user_account_used=$false;local_pc_access=$false;fixture_run_id=$env:GITHUB_RUN_ID;commit=$ExpectedCommit}
         $proof | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $script:root 'proofs\summary.json')
+        [ordered]@{protocol='spoonmate-stock-main-installer-e2e/1';success=($script:code -eq 0 -and $script:actualMainChecks.Count -eq 7);required_cases=7;passed=$script:actualMainChecks.Count;failed=if($script:code -eq 0){0}else{1};skipped=0;failure_code=$script:failure;checks=$script:actualMainChecks;state=$script:actualMainState;fixture_run_id=$env:GITHUB_RUN_ID;commit=$ExpectedCommit;no_real_user_profile=$true;no_oauth=$true;no_live_broadcast=$true;no_local_pc_access=$true;stock_bytes_modified=$false} | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $script:root 'proofs\actual-main-summary.json')
     }
     Write-Host ('SpoonMate NSIS E2E: '+ $(if($script:code -eq 0){'PASS'}else{'FAILED '+$script:failure}) + '; passed='+$script:checks.Count+'; skipped=0')
 }
