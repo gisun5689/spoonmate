@@ -21,15 +21,15 @@
       "authenticode_status": "NotSigned"
     },
     "public122": {
-      "release_id": 480742981,
-      "asset_id": 876093032,
-      "tag": "v2.0.15.146",
-      "name": "SpoonMate_Lite_Setup_v2.0.15.146_x64_UNSIGNED.exe",
-      "size": 110252577,
-      "sha256": "a306d6d4ad4c36292f63e4a741731233b03dc30e16359c4c453f11a5a916fcb7",
-      "exe_sha256": "61e2d9e88634f4c51bbb3e9b0039728e6eac0aacb484686ed76ff95d88e8f8ac",
-      "asar_sha256": "cc678df4bcd489d5e7b4c4abe0d617d5d0633ed3e6203bc361f2b4db89ae20c1",
-      "internal_version": "2.0.15146",
+      "release_id": 480913116,
+      "asset_id": 876899066,
+      "tag": "v2.0.15.147",
+      "name": "SpoonMate_Lite_Setup_v2.0.15.147_x64_UNSIGNED.exe",
+      "size": 110255365,
+      "sha256": "71e8cbf6e82446d75cb54497fcb626fc75bd63f599f963e468722adfd0f3edb5",
+      "exe_sha256": "ea009eec49c833859bd2093a847164b6e656bf68c94880cc48ec38650d5bef78",
+      "asar_sha256": "76655fdf0906be9a0df4910984d127e1e616986157f79e0c9152cd0b218e36b1",
+      "internal_version": "2.0.15147",
       "authenticode_status": "NotSigned"
     },
     "actual141": {
@@ -45,15 +45,15 @@
       "authenticode_status": "NotSigned"
     },
     "candidate123": {
-      "release_id": 480913116,
-      "asset_id": 876899066,
-      "tag": "v2.0.15.147",
-      "name": "SpoonMate_Lite_Setup_v2.0.15.147_x64_UNSIGNED.exe",
-      "size": 110255365,
-      "sha256": "71e8cbf6e82446d75cb54497fcb626fc75bd63f599f963e468722adfd0f3edb5",
-      "exe_sha256": "ea009eec49c833859bd2093a847164b6e656bf68c94880cc48ec38650d5bef78",
-      "asar_sha256": "76655fdf0906be9a0df4910984d127e1e616986157f79e0c9152cd0b218e36b1",
-      "internal_version": "2.0.15147",
+      "release_id": 484796231,
+      "asset_id": 890466454,
+      "tag": "v2.0.15.148",
+      "name": "SpoonMate_Lite_Setup_v2.0.15.148_x64_UNSIGNED.exe",
+      "size": 110380992,
+      "sha256": "93e00b8739aad5464da3b130a80c19bad646137e4542eb160aa5c6cea7340610",
+      "exe_sha256": "6df69fb687a8ac1033d8389c575e42a965b30532f847e112ed606282b14a7a62",
+      "asar_sha256": "7aa5f708e11375a6d833f991e2364b2e6947a86a9f8781d0afe0c5e16d70b879",
+      "internal_version": "2.0.15148",
       "authenticode_status": "NotSigned"
     }
   },
