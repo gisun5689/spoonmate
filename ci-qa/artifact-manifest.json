@@ -45,6 +45,18 @@
       "authenticode_status": "NotSigned"
     },
     "candidate123": {
+      "release_id": 485095630,
+      "asset_id": 891314815,
+      "tag": "v2.0.15.149",
+      "name": "SpoonMate_Lite_Setup_v2.0.15.149_x64_UNSIGNED.exe",
+      "size": 110388480,
+      "sha256": "ac7f67c0156abae5373adfbe5e634d59c2a6a1c82aa0c395179db5945c5c3175",
+      "exe_sha256": "32b0189701c26838a9f7e702a43d8c113756f8147ae231cb6a809c389433090f",
+      "asar_sha256": "15f82c3526440f62cdef76d34933d3c4225d3afef89d1ad0df6eddcb313979dc",
+      "internal_version": "2.0.15149",
+      "authenticode_status": "NotSigned"
+    },
+    "private148": {
       "release_id": 484796231,
       "asset_id": 890466454,
       "tag": "v2.0.15.148",

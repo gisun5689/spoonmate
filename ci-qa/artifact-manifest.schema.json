@@ -48,7 +48,8 @@
         "legacy119",
         "public122",
         "candidate123",
-        "actual141"
+        "actual141",
+        "private148"
       ],
       "properties": {
         "legacy119": {
@@ -194,11 +195,11 @@
               "minimum": 1
             },
             "tag": {
-              "const": "v2.0.15.148"
+              "const": "v2.0.15.149"
             },
             "name": {
               "type": "string",
-              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.148_x64(?:_UNSIGNED)?\\.exe$"
+              "pattern": "^SpoonMate_Lite_Setup_v2\\.0\\.15\\.149_x64(?:_UNSIGNED)?\\.exe$"
             },
             "size": {
               "type": "integer",
@@ -214,7 +215,7 @@
               "pattern": "^[a-f0-9]{64}$"
             },
             "internal_version": {
-              "const": "2.0.15148"
+              "const": "2.0.15149"
             },
             "authenticode_status": {
               "enum": [
@@ -284,6 +285,54 @@
             "exe_sha256": {
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "private148": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "release_id",
+            "asset_id",
+            "tag",
+            "name",
+            "size",
+            "sha256",
+            "exe_sha256",
+            "asar_sha256",
+            "internal_version",
+            "authenticode_status"
+          ],
+          "properties": {
+            "release_id": {
+              "const": 484796231
+            },
+            "asset_id": {
+              "const": 890466454
+            },
+            "tag": {
+              "const": "v2.0.15.148"
+            },
+            "name": {
+              "const": "SpoonMate_Lite_Setup_v2.0.15.148_x64_UNSIGNED.exe"
+            },
+            "size": {
+              "const": 110380992
+            },
+            "sha256": {
+              "const": "93e00b8739aad5464da3b130a80c19bad646137e4542eb160aa5c6cea7340610"
+            },
+            "exe_sha256": {
+              "const": "6df69fb687a8ac1033d8389c575e42a965b30532f847e112ed606282b14a7a62"
+            },
+            "asar_sha256": {
+              "const": "7aa5f708e11375a6d833f991e2364b2e6947a86a9f8781d0afe0c5e16d70b879"
+            },
+            "internal_version": {
+              "const": "2.0.15148"
+            },
+            "authenticode_status": {
+              "const": "NotSigned"
             }
           }
         }
