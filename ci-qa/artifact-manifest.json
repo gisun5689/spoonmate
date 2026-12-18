@@ -21,15 +21,15 @@
       "authenticode_status": "NotSigned"
     },
     "public122": {
-      "release_id": 480913116,
-      "asset_id": 876899066,
-      "tag": "v2.0.15.147",
-      "name": "SpoonMate_Lite_Setup_v2.0.15.147_x64_UNSIGNED.exe",
-      "size": 110255365,
-      "sha256": "71e8cbf6e82446d75cb54497fcb626fc75bd63f599f963e468722adfd0f3edb5",
-      "exe_sha256": "ea009eec49c833859bd2093a847164b6e656bf68c94880cc48ec38650d5bef78",
-      "asar_sha256": "76655fdf0906be9a0df4910984d127e1e616986157f79e0c9152cd0b218e36b1",
-      "internal_version": "2.0.15147",
+      "release_id": 485849164,
+      "asset_id": 894035117,
+      "tag": "v2.0.15.150",
+      "name": "SpoonMate_Lite_Setup_v2.0.15.150_x64_UNSIGNED.exe",
+      "size": 110405253,
+      "sha256": "f5a301a725b84d513f1b17fdcdd8ac4101278e6afb151356d577e6dce3a7a986",
+      "exe_sha256": "faf8ffd3419963277d0acd65a7d1ebb6f28b629202ec2c23db78d5afe5cd7fd0",
+      "asar_sha256": "3084b8961ee531c333ac3cf080722ec6d86b17fcf1c0d9013eaa5d448e310d3f",
+      "internal_version": "2.0.15150",
       "authenticode_status": "NotSigned"
     },
     "actual141": {
@@ -42,18 +42,6 @@
       "exe_sha256": "6ef952890ae28bd7f2a8cddb4499cd9322be33f873dcce12ddef335cdd9ef5b6",
       "asar_sha256": "2b59b4314d48aa75cf60593da9bde40a49f32433fc999b04860c9e1b68022880",
       "internal_version": "2.0.15141",
-      "authenticode_status": "NotSigned"
-    },
-    "candidate123": {
-      "release_id": 485849164,
-      "asset_id": 894035117,
-      "tag": "v2.0.15.150",
-      "name": "SpoonMate_Lite_Setup_v2.0.15.150_x64_UNSIGNED.exe",
-      "size": 110405253,
-      "sha256": "f5a301a725b84d513f1b17fdcdd8ac4101278e6afb151356d577e6dce3a7a986",
-      "exe_sha256": "faf8ffd3419963277d0acd65a7d1ebb6f28b629202ec2c23db78d5afe5cd7fd0",
-      "asar_sha256": "3084b8961ee531c333ac3cf080722ec6d86b17fcf1c0d9013eaa5d448e310d3f",
-      "internal_version": "2.0.15150",
       "authenticode_status": "NotSigned"
     },
     "private148": {
@@ -78,6 +66,30 @@
       "exe_sha256": "32b0189701c26838a9f7e702a43d8c113756f8147ae231cb6a809c389433090f",
       "asar_sha256": "15f82c3526440f62cdef76d34933d3c4225d3afef89d1ad0df6eddcb313979dc",
       "internal_version": "2.0.15149",
+      "authenticode_status": "NotSigned"
+    },
+    "private147": {
+      "release_id": 480913116,
+      "asset_id": 876899066,
+      "tag": "v2.0.15.147",
+      "name": "SpoonMate_Lite_Setup_v2.0.15.147_x64_UNSIGNED.exe",
+      "size": 110255365,
+      "sha256": "71e8cbf6e82446d75cb54497fcb626fc75bd63f599f963e468722adfd0f3edb5",
+      "exe_sha256": "ea009eec49c833859bd2093a847164b6e656bf68c94880cc48ec38650d5bef78",
+      "asar_sha256": "76655fdf0906be9a0df4910984d127e1e616986157f79e0c9152cd0b218e36b1",
+      "internal_version": "2.0.15147",
+      "authenticode_status": "NotSigned"
+    },
+    "candidate123": {
+      "release_id": 488376747,
+      "asset_id": 902665863,
+      "tag": "v2.0.15.151",
+      "name": "SpoonMate_Lite_Setup_v2.0.15.151_x64_UNSIGNED.exe",
+      "size": 110406867,
+      "sha256": "9575e88c6143e649eda3288050bc7a82781569d1dec279cb42c9e7eac2eed896",
+      "exe_sha256": "f543b2e14b65b3f6e28466df928b3f7eaaa8c0b2a79ce7789c9024a44d761c97",
+      "asar_sha256": "77674a553c431a4f66808d638a53f5b18b31631f72593270fe21c4481f10a4f9",
+      "internal_version": "2.0.15151",
       "authenticode_status": "NotSigned"
     }
   },
